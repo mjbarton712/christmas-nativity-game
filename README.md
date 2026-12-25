@@ -5,10 +5,12 @@ The Christmas Nativity Adventure is an interactive 3D educational game that expl
 
 ## Features
 - **Multiple Perspectives**: Experience the nativity story through the eyes of different characters
-- **3D Animation**: Beautifully crafted 3D scenes with Three.js that bring the story to life
-- **Interactive Gameplay**: Navigate through scenes and advance dialogue with keyboard controls
+- **3D Free-Roam Exploration**: Walk around in beautiful 3D environments using WASD or virtual joystick controls
+- **Interactive Gameplay**: Navigate scenes, approach characters, and engage in dialogue
 - **Educational Content**: Learn about the historical and spiritual significance of the nativity story
 - **Character-Driven Narratives**: Each character shares their unique perspective and experience
+- **Mobile-Friendly**: Full touch support with virtual joystick and tap controls
+- **Proximity-Based Interactions**: Approach NPCs to trigger conversations and story events
 
 ## Project Structure
 ```
@@ -94,9 +96,24 @@ npm run preview
 ## Gameplay
 
 ### Controls
-- **SPACE**: Advance dialogue
+
+**Desktop:**
+- **WASD / Arrow Keys**: Move your character around the scene
+- **SPACE**: Interact with nearby characters / Advance dialogue
 - **ESC**: Return to main menu
-- **Mouse**: Interact with menu buttons
+- **F**: Toggle fullscreen
+
+**Mobile:**
+- **Virtual Joystick**: Move your character (appears on touch devices)
+- **TAP**: Interact with characters / Advance dialogue
+- **TAP screen** anywhere to progress through dialogue boxes
+
+### How to Play
+1. Use movement controls to explore the 3D environment
+2. Approach characters (Mary, Joseph, etc.) to see interaction prompts
+3. Press SPACE or TAP when near a character to start their story
+4. Complete quizzes at the end of each story to unlock new content
+5. Explore all perspectives to learn the complete nativity story
 
 ### How to Play
 1. Start the game from the main menu
