@@ -1,31 +1,34 @@
 {
   "name": "christmas-nativity-game",
-  "version": "1.0.0",
-  "description": "A Christmas-themed educational game focusing on the birth of Jesus from various character perspectives.",
+  "version": "2.0.0",
+  "description": "An interactive 3D telling of the birth of Jesus: five playable chapters, from the road to Bethlehem to the manger.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview",
-    "test": "jest"
+    "build:single": "tsc && vite build --mode single",
+    "preview": "vite preview"
   },
   "keywords": [
     "christmas",
     "nativity",
     "educational",
     "game",
-    "3D"
+    "3D",
+    "threejs"
   ],
-  "author": "Your Name",
+  "author": "Matt Barton",
   "license": "MIT",
   "dependencies": {
-    "gsap": "^3.12.5",
-    "postprocessing": "^6.38.2",
-    "three": "^0.160.0"
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/im-fell-english": "^5.3.1",
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@types/three": "^0.160.0",
-    "typescript": "^5.3.3",
-    "vite": "^5.0.10"
+    "@types/three": "^0.187.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

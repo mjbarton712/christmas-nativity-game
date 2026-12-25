@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas>
+<script type=module>
+import * as THREE from 'three';
+import {Engine} from '/src/core/engine.ts'; import {Sky,MOODS} from '/src/world/sky.ts'; import {Figure,LOOKS,gift,baby} from '/src/actors/figure.ts'; import {Animal} from '/src/actors/animals.ts';
+import * as K from '/src/world/kit.ts'; import {MAT as M} from '/src/world/materials.ts';
+const t0=performance.now();const q=new URLSearchParams(location.search),mode=q.get('m')||'people';
+const e=new Engine(document.getElementById('c')),s=new THREE.Scene(),sky=new Sky(s,MOODS[q.get('mood')||'night']);sky.setStar(new THREE.Vector3(.1,.3,-1),70);
+s.add(K.terrain(80,80,0,-10,.7,(x,z)=>K.fbm(x*.08,z*.08)*.5*Math.min(1,Math.abs(z)*.1),(x,z,sl,c)=>c.set(0x9a7a5c)));
+const U=[];
+if(mode=='people'){Object.keys(LOOKS).forEach((n,i)=>{const f=new Figure(n);f.snap((i%7-3)*1.25,0,i<7?0:-1.9,0);s.add(f.root);U.push(f)});}
+if(mode=='face'){['mary','joseph','melchior','angel'].forEach((n,i)=>{const f=new Figure(n);f.snap((i-1.5)*.85,0,0,0);s.add(f.root);U.push(f)});}
+if(mode=='animals'){['sheep','lamb','donkey','ox','camel'].forEach((n,i)=>{const f=new Animal(n,{blanket:n=='camel'?0xa83a4c:n=='donkey'?0x3f6fb5:undefined,scale:n=='lamb'?.6:1});f.snap([-3.2,-2.1,-.6,1.3,3.4][i],0,0,.7);f.speed=i%2?0:2;s.add(f.root);U.push(f)});}
+if(mode=='props'){const P=(o,x,z,r=0,k=1)=>{o.position.set(x,0,z);o.rotation.y=r;o.scale.setScalar(k);s.add(o)};
+ P(K.house(4.4,3,3.6,{seed:1,upper:true,dome:true,awning:0xa8482f}).group,-6,-6,.3);P(K.house(3.6,2.7,3.2,{seed:3,stairs:true}).group,0,-8,0);P(K.stable(),6,-6,-.3);P(K.manger(),6,-5,0);
+ P(K.well(),-2.2,-2);P(K.cart('hay').group,1.2,-2.5,.8);P(K.jar(),0,0);P(K.scrollMesh(),.8,.3);P(K.hayBale(),1.8,0);const l=K.lantern();P(l.group,-1,.4);const f=K.campfire();P(f.group,3.6,-1);U.push({update(){f.update(performance.now()/1000)}});
+ const m=(g,mt)=>new THREE.Mesh(g,mt);P(m(K.oliveTrunk(),M.prop),-4,-1);P(m(K.oliveLeaves(),M.leaf),-4,-1);P(m(K.cypress(),M.leaf),-9,-4);P(m(K.palmGeo(),K.palmMat),9.5,-4);P(m(K.bush(),M.leaf),-3,.5);P(m(K.rockGeo(1),M.prop),2.7,1);P(m(K.rockGeo(2),M.prop),4.7,1);
+ ['gold','frankincense','myrrh'].forEach((g,i)=>P(gift(g),-2+i*.5,1.2));P(baby(),-.4,1.2);const b=K.beacon();P(b.group,5.6,.6);}
+const cam=e.camera;const V={people:[0,2.2,8.6,0,.8,-.6],face:[0,1.35,3.6,0,1.05,0],animals:[0,2,8.6,0,.9,0],props:[0,4.6,13,0,1.2,-2]}[mode];if(q.get('z')){V[2]=+q.get('z')};cam.position.set(...V.slice(0,3));cam.lookAt(...V.slice(3));
+window.S=s;window.step=()=>e.render(s,1/60);window.R=e.renderer;window.build=performance.now()-t0;let n=0;(function l(){if(n<45)requestAnimationFrame(l);const dt=1/60;e.tick(dt);U.forEach(u=>u.update(dt));sky.update(cam.position,new THREE.Vector3(0,0,-1));e.render(s,dt);if(++n==40)window.ready=1})();
+</script>

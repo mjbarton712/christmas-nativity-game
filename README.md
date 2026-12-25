@@ -1,178 +1,54 @@
-# Christmas Nativity Adventure 🎄✨
+# The Nativity Adventure
 
-## Overview
-The Christmas Nativity Adventure is an interactive 3D educational game that explores the birth of Jesus Christ from the perspectives of various characters, including Mary, Joseph, the Innkeeper, the Shepherds, and the Wise Men. Players engage with the story through immersive 3D scenes, character interactions, and educational dialogue.
+A 3D storybook game about the first Christmas, told by the people who were there. Hand-carved figures, lantern light, and five playable chapters that take about 25 minutes in all.
 
-## Features
-- **Multiple Perspectives**: Experience the nativity story through the eyes of different characters
-- **3D Free-Roam Exploration**: Walk around in beautiful 3D environments using WASD or virtual joystick controls
-- **Interactive Gameplay**: Navigate scenes, approach characters, and engage in dialogue
-- **Educational Content**: Learn about the historical and spiritual significance of the nativity story
-- **Character-Driven Narratives**: Each character shares their unique perspective and experience
-- **Mobile-Friendly**: Full touch support with virtual joystick and tap controls
-- **Proximity-Based Interactions**: Approach NPCs to trigger conversations and story events
+**Play it:** https://christmas-nativity-game.vercel.app
 
-## Project Structure
-```
-christmas-nativity-game/
-├── public/
-│   └── index.html          # Main HTML file
-├── src/
-│   ├── index.ts            # Entry point
-│   ├── game/               # Core game engine
-│   │   ├── Game.ts         # Main game class with Three.js renderer
-│   │   ├── SceneManager.ts # Manages scene transitions
-│   │   └── InputManager.ts # Handles keyboard/mouse input
-│   ├── characters/         # Character classes
-│   │   ├── Character.ts    # Base character class
-│   │   ├── Mary.ts         # Mary character with 3D model
-│   │   ├── Joseph.ts       # Joseph character
-│   │   ├── Innkeeper.ts    # Innkeeper character
-│   │   ├── Shepherds.ts    # Shepherds characters
-│   │   └── WiseMen.ts      # Wise Men characters
-│   ├── scenes/             # Game scenes
-│   │   ├── Scene.ts        # Base scene class
-│   │   ├── MainMenuScene.ts
-│   │   ├── MaryJosephScene.ts
-│   │   ├── InnkeeperScene.ts
-│   │   ├── ShepherdsScene.ts
-│   │   └── WiseMenScene.ts
-│   ├── components/         # UI and 3D components
-│   │   ├── ui/
-│   │   │   ├── Dialog.ts   # Dialogue box system
-│   │   │   ├── HUD.ts      # Heads-up display
-│   │   │   └── Menu.ts     # Main menu
-│   │   └── 3d/
-│   │       ├── Camera.ts
-│   │       ├── Model.ts
-│   │       └── Animation.ts
-│   ├── utils/
-│   │   ├── Constants.ts    # Game constants
-│   │   └── Loader.ts       # Asset loader
-│   └── types/
-│       └── index.ts        # TypeScript type definitions
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-└── README.md
-```
+## Chapters
 
-## Setup Instructions
+| Chapter | You play | What you do |
+| --- | --- | --- |
+| The Road to Bethlehem | Joseph | Lead the donkey from dusk into night and keep the lantern fed |
+| No Room at the Inn | Joseph, then the innkeeper | Knock on doors, then turn a stable into a place to stay |
+| Good News in the Fields | A young shepherd | Call the flock home with a flute, find the lost lamb, sing with the angels |
+| Follow the Star | The wise men | Trace constellations, then race camels over the dunes |
+| Silent Night | Everyone | Light ten candles and make a Christmas card |
 
-### Prerequisites
-- Node.js (v16 or higher)
-- npm (v7 or higher)
+Each of the first four chapters hides three scrolls and ends with three questions. Scripture is quoted from the King James Version. The scrolls point out where tradition has added to the Bible's account.
 
-### Installation
-1. Clone the repository to your local machine:
-   ```bash
-   git clone <repository-url>
-   cd christmas-nativity-game
-   ```
+## Controls
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+| | Keyboard | Touch | Gamepad |
+| --- | --- | --- | --- |
+| Move | WASD or arrow keys | Drag on the left | Left stick |
+| Act | Space, Enter or E | Round button | A |
+| Look around | Drag with the mouse | Drag on the right | |
+| Pause | Esc | Pause button | Start |
 
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
+## Run it
 
-4. Open your browser and navigate to `http://localhost:3000`
-
-### Build for Production
-To create a production build:
 ```bash
-npm run build
+npm install
+npm run dev           # http://localhost:3000
+npm run build         # production build in dist/
+npm run build:single  # one self-contained HTML file in dist-single/
 ```
 
-The built files will be in the `dist` directory. You can preview the production build with:
-```bash
-npm run preview
-```
+## How it is made
 
-## Gameplay
+TypeScript, Three.js and Vite. There are no model, texture or audio files.
 
-### Controls
+- `src/core/sculpt.ts` blends simple shapes as distance fields and turns them into smooth meshes with baked colour and soft shading. Every person and animal comes from here.
+- `src/core/audio.ts` synthesises the carols (all public domain) and sound effects.
+- `src/core/engine.ts` handles rendering, post effects and a resolution that adapts to the device.
+- `src/levels/level.ts` is the shared framework. Chapters are written as `async` scripts: `await this.talk(...)`, `await this.go(...)`.
+- `src/content/story.ts` holds the scrolls, questions and chapter text.
+- `dev/` has a model gallery and the script that shoots the chapter cards.
 
-**Desktop:**
-- **WASD / Arrow Keys**: Move your character around the scene
-- **SPACE**: Interact with nearby characters / Advance dialogue
-- **ESC**: Return to main menu
-- **F**: Toggle fullscreen
+## The original
 
-**Mobile:**
-- **Virtual Joystick**: Move your character (appears on touch devices)
-- **TAP**: Interact with characters / Advance dialogue
-- **TAP screen** anywhere to progress through dialogue boxes
-
-### How to Play
-1. Use movement controls to explore the 3D environment
-2. Approach characters (Mary, Joseph, etc.) to see interaction prompts
-3. Press SPACE or TAP when near a character to start their story
-4. Complete quizzes at the end of each story to unlock new content
-5. Explore all perspectives to learn the complete nativity story
-
-### How to Play
-1. Start the game from the main menu
-2. Select a character's story to explore:
-   - **Mary & Joseph**: Experience their journey to Bethlehem
-   - **The Innkeeper**: Learn about the night the inn was full
-   - **The Shepherds**: Witness the angelic announcement
-   - **The Wise Men**: Follow the star from the East
-
-3. Read through each character's dialogue to learn their unique perspective
-4. Use SPACE to advance through the story
-5. Return to the menu to explore other characters' stories
-
-## Character Stories
-
-### Mary & Joseph
-Experience the journey of Mary and Joseph as they travel to Bethlehem for the census. Learn about Mary's faith when the angel appeared to her, and Joseph's protective love for his family.
-
-### The Innkeeper
-Discover the perspective of the Bethlehem innkeeper who, despite having no rooms available, offered the stable to Mary and Joseph. Little did he know he was hosting the birth of the King of Kings.
-
-### The Shepherds
-Join the shepherds in the fields as they witness the spectacular angelic announcement. Experience their joy and urgency as they rush to see the newborn Savior.
-
-### The Wise Men
-Follow the Magi from the East as they track the star that led them to Jesus. Learn about their gifts of gold, frankincense, and myrrh, and what they symbolize.
-
-## Technologies Used
-- **Three.js** (v0.160.0): 3D graphics library
-- **TypeScript** (v5.3.3): Type-safe JavaScript
-- **Vite** (v5.0.10): Fast build tool and dev server
-- **GSAP** (v3.12.5): Animation library
-
-## Educational Value
-This game helps players:
-- Understand the nativity story from multiple perspectives
-- Learn about the historical context of Jesus's birth
-- Appreciate the different roles each character played
-- Engage with scripture in an interactive, memorable way
-
-## Contributing
-Contributions are welcome! Please feel free to submit a pull request or open an issue for any suggestions or improvements.
-
-### Future Enhancements
-- Add more detailed 3D models using GLTF/GLB format
-- Include background music and sound effects
-- Add more interactive elements (clickable objects, mini-games)
-- Create additional scenes (journey from Egypt, etc.)
-- Implement save/progress system
-- Add multiple language support
+Version 1 is kept on the `v1` branch and the `v1.0.0` tag. A playable build is in `public/v1` and linked from the title screen.
 
 ## License
-This project is licensed under the MIT License. See the LICENSE file for more details.
 
-## Acknowledgments
-- Biblical narrative from the Gospels of Matthew and Luke
-- Inspired by the timeless story of Christmas
-- Created with love for educational purposes
-
----
-
-**Merry Christmas! May this game help you and others appreciate the true meaning of Christmas.** 🎄⭐
+MIT
