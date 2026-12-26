@@ -24,6 +24,7 @@ Each of the first four chapters hides three scrolls and ends with three question
 | Act | Space, Enter or E | Round button | A |
 | Look around | Drag with the mouse | Drag on the right | |
 | Pause | Esc | Pause button | Start |
+| Full screen | F, or the corner button | Corner button | |
 
 ## Run it
 

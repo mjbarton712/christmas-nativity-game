@@ -76,6 +76,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--candle); ou
 .tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tools button { pointer-events: auto; width: 44px; height: 44px; background: #0b1530b3; border-radius: 8px; display: grid; place-items: center; }
 .tools button:hover { background: #22315f; }
+.fs { display: none; }
+.can-full .fs { display: grid; place-items: center; }
+.title .fs { position: absolute; top: var(--top); right: max(18px, env(safe-area-inset-right)); width: 48px; height: 48px; border-radius: 8px; background: #0b1530b3; }
+.title .fs:hover { background: #22315f; }
+.fs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.skip { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(var(--top) + 56px); pointer-events: auto; min-height: 44px; padding: 10px 20px; }
 .prompt { position: absolute; transform: translate(-50%, -100%); background: var(--cream); color: var(--ink); font-weight: 700; padding: 8px 14px; border-radius: 7px; white-space: nowrap; box-shadow: 0 6px 20px #0007; display: flex; gap: 9px; align-items: center; }
 .prompt kbd { font: 700 14px var(--sans); background: var(--ink); color: var(--cream); padding: 3px 8px; border-radius: 4px; }
 .touch .prompt kbd { display: none; }

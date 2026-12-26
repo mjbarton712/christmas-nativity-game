@@ -10,6 +10,7 @@ import { Figure, type LookName } from '../actors/figure';
 import { Animal } from '../actors/animals';
 import { Sky, type Mood } from '../world/sky';
 import { Motes, Sparks } from '../world/fx';
+import { MAT } from '../world/materials';
 import { beacon, scatter, scrollMesh, type Spot } from '../world/kit';
 
 type Collider = { x: number; z: number; r: number } | { x: number; z: number; hw: number; hd: number; rot: number };
@@ -66,7 +67,9 @@ export abstract class Level {
     const f = new Figure(n); f.snap(x, this.ground(x, z), z, heading); this.scene.add(f.root); this.cast[n] = f; this.actors.push(f); return f;
   }
   beast(a: Animal, x: number, z: number, heading = 0) { a.snap(x, this.ground(x, z), z, heading); this.scene.add(a.root); this.actors.push(a); return a; }
-  solid(x: number, z: number, r: number) { this.colliders.push({ x, z, r }); }
+  solid(x: number, z: number, r: number) { const c = { x, z, r }; this.colliders.push(c); return c; }
+  /** Frees the ground under something that has moved away. */
+  unsolid(...gone: Collider[]) { this.colliders = this.colliders.filter((c) => !gone.includes(c)); }
   wall(x: number, z: number, w: number, d: number, rot: number) { this.colliders.push({ x, z, hw: w / 2, hd: d / 2, rot }); }
   spots(n: number, make: () => Spot | null) { const o: Spot[] = []; for (let i = 0; i < n * 6 && o.length < n; i++) { const s = make(); if (s) o.push(s); } return o; }
   scatter(geo: THREE.BufferGeometry, mat: THREE.Material, spots: Spot[], cast = true, tilt = 0) { if (!spots.length) return; const m = scatter(geo, mat, spots, cast, tilt); this.scene.add(m); return m; }
@@ -111,11 +114,35 @@ export abstract class Level {
   /** Camera framing on one person. */
   frame(f: Figure, side = 0.5, dist = 3.5, up = 0.25, cut = false) {
     if (this.ctx.engine.camera.aspect < 0.8) dist *= 1.5;
-    const h = this.headOf(f), a = f.root.getWorldQuaternion(new THREE.Quaternion()), d = new THREE.Vector3(Math.sin(side), 0, Math.cos(side)).applyQuaternion(a);
-    const pos = h.clone().addScaledVector(d, dist); pos.y += up; pos.y = Math.max(pos.y, this.ground(pos.x, pos.z) + 0.5);
+    const h = this.headOf(f), a = f.root.getWorldQuaternion(new THREE.Quaternion()), solid = this.blockers(f), sg = Math.sign(side) || 1, s0 = Math.abs(side);
+    const place = (s: number, far: number) => { const p = h.clone().addScaledVector(new THREE.Vector3(Math.sin(s), 0, Math.cos(s)).applyQuaternion(a), far); p.y += up; p.y = Math.max(p.y, this.ground(p.x, p.z) + 0.5); return p; };
+    // Start with the angle asked for, then swing round until nothing stands between the camera and the speaker.
+    // A staff in front of the face counts as a small fault, so any clear angle beats it.
+    const rod = f.staff?.visible ? f.staff.getWorldPosition(new THREE.Vector3()) : null, rate = (p: THREE.Vector3) => { const x = p.x - h.x, z = p.z - h.z, l = Math.hypot(x, z), near = !!rod && (rod.x - h.x) * x + (rod.z - h.z) * z > 0 && Math.abs((rod.x - h.x) * z - (rod.z - h.z) * x) / l < 0.24; return this.clearance(h, p, solid) - (near ? 0.04 : 0); };
+    let pos = place(side, dist), best = rate(pos);
+    for (const s of [-s0, s0 + 0.35, -s0 - 0.35, s0 + 0.7, -s0 - 0.7, s0 + 1, -s0 - 1, s0 + 1.3, -s0 - 1.3]) { if (best >= 1) break; const p = place(s * sg, dist), c = rate(p); if (c > best + 0.02) { best = c; pos = p; } }
+    if (best < 0.95) pos.lerpVectors(h, pos, Math.max(0.3, best * 0.85));
     const at = h.clone().add(new THREE.Vector3(0, -0.5, 0));
     if (cut) { this.cp.copy(pos); this.cl.copy(at); this.ctx.engine.camera.fov = 34; pos.lerp(at, 0.1); }
     this.look(pos, at, 34, cut ? 0.45 : 3.2);
+  }
+  /** Everything solid enough to spoil a shot of this person. */
+  private blockers(f: Figure) {
+    const out: THREE.Object3D[] = [], walk = (o: THREE.Object3D) => {
+      if (!o.visible || o === f.root) return; const m = o as THREE.InstancedMesh, mat = m.material as THREE.Material;
+      if (m.isMesh && !mat.transparent && mat.depthWrite && mat.side !== THREE.BackSide && mat !== MAT.ground && mat !== MAT.dune && mat !== MAT.grass && !(m.isInstancedMesh && m.count > 200)) out.push(o);
+      o.children.forEach(walk);
+    };
+    this.scene.updateMatrixWorld(); walk(this.scene); return out;
+  }
+  /** How far a camera at `pos` can see toward someone's head and shoulders, from 0 to 1. */
+  clearance(h: THREE.Vector3, pos: THREE.Vector3, solid: THREE.Object3D[]) {
+    const ray = new THREE.Raycaster(), side = new THREE.Vector3(pos.z - h.z, 0, h.x - pos.x).normalize(); let k = 1;
+    for (const [x, y] of [[0, 0], [0.09, -0.06], [-0.09, -0.06], [0.2, 0], [-0.2, 0], [0, -0.5]]) {
+      const from = h.clone().addScaledVector(side, x); from.y += y; const to = pos.clone().sub(from), d = to.length(); ray.set(from, to.normalize()); ray.far = d + 0.35;
+      const hit = ray.intersectObjects(solid, false)[0]; if (hit) k = Math.min(k, hit.distance / (d + 0.36));
+    }
+    return k;
   }
   look(pos: THREE.Vector3, look: THREE.Vector3, fov = 38, rate = 2.4) { this.shot = { pos, look, fov, rate }; }
   release() { this.shot = null; }

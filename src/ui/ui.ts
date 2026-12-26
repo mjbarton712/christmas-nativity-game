@@ -8,8 +8,19 @@ const STAR = (on: boolean) => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}
 const stars = (n: number) => STAR(n > 0) + STAR(n > 1) + STAR(n > 2);
 const ICON = {
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+  full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  small: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>',
   scroll: '<svg viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 0 1 2 2v1h-4M16 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1h9M7 4a2 2 0 0 0-2 2v11M9 9h4M9 13h4"/></svg>',
 };
+const FULL = `<button type="button" class="fs" data-full></button>`;
+const doc = document as Document & { webkitFullscreenElement?: Element; webkitFullscreenEnabled?: boolean; webkitExitFullscreen?: () => void };
+const isFull = () => !!(document.fullscreenElement ?? doc.webkitFullscreenElement);
+/** Fills the whole screen with the game, or goes back. Browsers that can't (such as Safari on iPhone) never show the button. */
+function toggleFull() {
+  const e = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  if (isFull()) void (document.exitFullscreen ? document.exitFullscreen().catch(() => {}) : doc.webkitExitFullscreen?.());
+  else void (e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : e.webkitRequestFullscreen?.());
+}
 export type SkillKind = 'mash' | 'timing';
 
 class UI {
@@ -21,7 +32,12 @@ class UI {
 
   constructor() {
     document.addEventListener('pointerover', (e) => { if ((e.target as HTMLElement).closest?.('button:not(:disabled)') !== (e.relatedTarget as HTMLElement | null)?.closest?.('button') && (e.target as HTMLElement).closest?.('button:not(:disabled)')) audio.sfx('tick'); });
+    document.body.classList.toggle('can-full', !!(document.fullscreenEnabled ?? doc.webkitFullscreenEnabled));
+    document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-full]'); if (b) { b.blur(); toggleFull(); } });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && document.body.classList.contains('can-full') && !(e.target as HTMLElement).closest?.('input[type=text]')) toggleFull(); });
+    for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => this.fullIcon());
   }
+  private fullIcon() { const on = isFull(), t = on ? 'Leave full screen' : 'Full screen'; document.querySelectorAll('[data-full]').forEach((b) => { b.innerHTML = on ? ICON.small : ICON.full; b.setAttribute('aria-label', t); b.setAttribute('title', `${t} (F)`); }); }
   async fade(on: boolean, busy = false) {
     this.fadeEl.classList.toggle('busy', busy); this.fadeEl.classList.toggle('on', on);
     await new Promise((r) => setTimeout(r, 720));
@@ -36,8 +52,8 @@ class UI {
   }
   hudStart() {
     this.clear();
-    this.hud.innerHTML = `<div class="goal" hidden></div><div class="tools"><span class="found">${ICON.scroll}<i style="font-style:normal">0/3</i></span><button type="button" aria-label="Pause">${ICON.pause}</button></div>`;
-    $('.tools button', this.hud).onclick = () => this.onPause();
+    this.hud.innerHTML = `<div class="goal" hidden></div><div class="tools"><span class="found">${ICON.scroll}<i style="font-style:normal">0/3</i></span>${FULL}<button type="button" id="pause" aria-label="Pause">${ICON.pause}</button></div>`; this.fullIcon();
+    $('#pause', this.hud).onclick = () => this.onPause();
   }
   found(n: number, total: number) { const e = $('.found', this.hud); if (e) { e.hidden = !total; $('i', e).textContent = `${n}/${total}`; if (!total) e.style.display = 'none'; } }
   goal(text: string | null, o: { list?: [string, number, number][]; bar?: number; calm?: boolean } = {}) {
@@ -62,6 +78,7 @@ class UI {
     this.arrowEl.style.cssText = `left:${p.x}px;top:${p.y}px;transform:rotate(${p.a}rad)`;
   }
   brief(title: string, sub: string) {
+    clearTimeout(this.barkT); this.barkEl?.remove();
     const e = document.createElement('div'); e.className = 'brief'; e.innerHTML = `<h2>${title}</h2><p>${sub}</p>`;
     this.hud.append(e); setTimeout(() => e.remove(), 4700);
   }
@@ -82,6 +99,10 @@ class UI {
       b.onclick = () => this.nextFn?.();
     });
   }
+  /** Ends whatever is being said right now. */
+  cut() { this.full = true; this.nextFn?.(); }
+  /** A small button for skipping a scene. Returns a function that removes it. */
+  skip(fn: () => void) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn quiet skip'; b.textContent = 'Skip'; b.onclick = () => { b.remove(); audio.sfx('pick'); fn(); }; this.hud.append(b); return () => b.remove(); }
   get talking() { return !!this.nextFn; }
   next() { this.nextFn?.(); }
   bark(name: string, text: string, ms = 4200) {
@@ -106,7 +127,7 @@ class UI {
   title(go: { play(): void; chapters(): void }) {
     const started = save.chapter('road').done, next = CHAPTERS.find((c) => save.unlocked(c.id) && !save.chapter(c.id).done);
     this.show(`<div class="title"><h1>The Nativity Adventure</h1><p>The first Christmas, told by the people who were there.</p>
-      <div class="row"><button class="btn" data-first id="play">${started && next ? `Continue: ${next.title}` : started ? 'Play again' : 'Begin the journey'}</button><button class="btn quiet" id="chs">Chapters</button><button class="btn quiet" id="scr">Scrolls</button><button class="btn quiet" id="set">Settings</button></div>${__V1__ ? '<nav class="versions" aria-label="Game version"><a href="./v1/index.html">Version 1</a><span aria-current="page">Version 2</span></nav>' : ''}</div>`);
+      <div class="row"><button class="btn" data-first id="play">${started && next ? `Continue: ${next.title}` : started ? 'Play again' : 'Begin the journey'}</button><button class="btn quiet" id="chs">Chapters</button><button class="btn quiet" id="scr">Scrolls</button><button class="btn quiet" id="set">Settings</button></div>${__V1__ ? '<nav class="versions" aria-label="Game version"><a href="./v1/index.html">Version 1</a><span aria-current="page">Version 2</span></nav>' : ''}${FULL}</div>`); this.fullIcon();
     this.on('#play', () => go.play()); this.on('#chs', () => go.chapters());
     this.on('#scr', () => this.journal(() => this.title(go))); this.on('#set', () => this.settings(() => this.title(go)));
   }
@@ -140,7 +161,7 @@ class UI {
     this.on('#rs', (b) => { if (sure) { save.reset(); b.textContent = 'Progress erased'; } else { sure = true; b.textContent = 'Tap again to erase'; } });
   }
   pause(go: { resume(): void; restart(): void; leave(): void }) {
-    this.show(`<div class="modal"><div class="page"><h2>Resting a while</h2><p>${document.body.classList.contains('touch') ? 'Drag on the left to move. Tap the round button to act. Drag on the right to look around.' : 'Move with WASD or the arrow keys. Press Space to act. Drag with the mouse to look around.'}</p>
+    this.show(`<div class="modal"><div class="page"><h2>Resting a while</h2><p>${document.body.classList.contains('touch') ? 'Drag on the left to move. Tap the round button to act. Drag on the right to look around.' : `Move with WASD or the arrow keys. Press Space to act. Drag with the mouse to look around.${document.body.classList.contains('can-full') ? ' Press F for full screen.' : ''}`}</p>
       <div class="row"><button class="btn" data-first id="go">Keep going</button><button class="btn quiet" id="re">Restart chapter</button><button class="btn quiet" id="st">Settings</button><button class="btn quiet" id="lv">Leave</button></div></div></div>`);
     this.on('#go', go.resume); this.on('#re', go.restart); this.on('#lv', go.leave); this.on('#st', () => this.settings(() => this.pause(go)));
   }
