@@ -16,7 +16,7 @@ export class Inn extends Level {
   private donkey!: Animal; private ox!: Animal; private lamps: ReturnType<typeof lantern>[] = []; private doors: House[] = []; private inn!: House;
   private stableLight = new THREE.PointLight(0xffb474, 0, 13, 1.5); private carried: THREE.Object3D | null = null; private job: Job | null = null;
   private left: Record<Job, [number, number]> = { straw: [0, 2], blanket: [0, 1], water: [0, 1], lamp: [0, 1], ox: [0, 1] };
-  private oxTrail: Trail | null = null; private crib = manger(false); private working = false;
+  private oxTrail: Trail | null = null; private crib = manger(false); private working = false; private waiting: ReturnType<Level['solid']>[] = [];
   ground(x: number, z: number) { const d = Math.hypot(x - 2, z); return smooth(19, 40, d) * (fbm(x * 0.06, z * 0.06) * 4 + 2.4) * smooth(26, 10, z) + fbm(x * 0.25, z * 0.25) * 0.07; }
   bound(p: THREE.Vector3) { p.x = clamp(p.x, -15.5, 20); p.z = clamp(p.z, -12, 12.5); }
   /** A point given in the stable's own space. */
@@ -39,7 +39,7 @@ export class Inn extends Level {
     const cp = this.in(0, 0.1); this.put(this.crib, cp.x, cp.z, ST.r); this.solid(cp.x, cp.z, 0.5);
     const lp = this.in(0, 0.4, 2.1); this.stableLight.position.copy(lp); this.scene.add(this.stableLight);
     this.put(well(), 0, 1.5, 0.2); this.solid(0, 1.5, 1.1);
-    const hay = cart('hay'); this.put(hay.group, -7.5, 6.2, 1.9); this.solid(-7.5, 6.2, 1.25); this.put(hayBale(), -9.6, 5.2, 0.4); this.put(hayBale(), -5.4, 7.4, 1.2);
+    const hay = cart('hay'); this.put(hay.group, -7.5, 6.2, 1.9); this.wall(-7.5, 6.2, 1.6, 2.1, 1.9); this.put(hayBale(), -9.6, 5.2, 0.4); this.solid(-9.6, 5.2, 0.4); this.put(hayBale(), -5.4, 7.4, 1.2); this.solid(-5.4, 7.4, 0.4);
     const line = new Kit().cyl(0.05, 0.06, 2.1, 0x6b4a32, [-1.3, 1, 0]).cyl(0.05, 0.06, 2.1, 0x6b4a32, [1.3, 1, 0]).cyl(0.012, 0.012, 2.6, 0xd8c8a4, [0, 1.95, 0], [0, 0, Math.PI / 2]).box([0.7, 0.8, 0.03], 0xe9dcc0, [-0.75, 1.52, 0], [0, 0, 0.02], 0.01).box([0.5, 0.62, 0.03], 0x7f9a8a, [0.95, 1.62, 0], [0, 0, -0.02], 0.01);
     this.put(line.mesh(), 10.6, -5.8, -0.4);
     [[-3.6, -7.6], [3.3, -7.6], [-10.9, -4.2], [8.9, -7.8]].forEach(([x, z], i) => { const j = jar([0xb5673f, 0x9a5a3a, 0xc98a5a][i % 3]); this.put(j, x, z, i, 1 + (i % 2) * 0.35); this.solid(x, z, 0.25); });
@@ -49,7 +49,7 @@ export class Inn extends Level {
     this.scatter(bush(), MAT.leaf, this.spots(26, spot(17, 28, 0.6, 1.2))); this.scatter(rockGeo(2), MAT.prop, this.spots(26, spot(17, 30, 0.4, 1.4))); this.scatter(tuftGeo(0x59603c, 0xb5ae74), MAT.grass, this.spots(this.ctx.engine.low ? 700 : 2200, spot(13, 28, 0.6, 1.3)), false);
     for (const [x, z] of [[-4.6, -11.5], [18.5, 5.5]]) { const p = new THREE.Mesh(palmGeo(), palmMat); p.castShadow = true; this.put(p, x, z, x, 1.2); this.solid(x, z, 0.3); }
     await step();
-    this.donkey = this.beast(new Animal('donkey', { blanket: 0xb8432f }), -2.4, 5.8, 2.3); this.person('mary', -1.1, 5.2, 2.6).pose = 'pray'; this.solid(-1.1, 5.2, 0.3); this.solid(-2.4, 5.8, 0.6);
+    this.donkey = this.beast(new Animal('donkey', { blanket: 0xb8432f }), -2.4, 5.8, 2.3); this.person('mary', -1.1, 5.2, 2.6).pose = 'pray'; this.waiting = [this.solid(-1.1, 5.2, 0.3), this.solid(-2.4, 5.8, 0.6)];
     await step();
     const j = this.person('joseph', 0.6, 5, Math.PI); this.followPlayer(j);
     for (const [n, i] of [['elder', 0], ['woman', 1], ['shepherd3', 2]] as const) { const f = this.person(n, 0, 0); f.root.visible = false; const d = this.doorOf(this.doors[i], 0.15); f.snap(d.x, d.y, d.z, this.doors[i].group.rotation.y); }
@@ -68,7 +68,7 @@ export class Inn extends Level {
   private async knock(i: number, lines: [string, string][]) {
     const h = this.doors[i], d = this.doorOf(h, 0.5), who = (['elder', 'woman', 'shepherd3'] as const)[i];
     await this.interact('Knock', d, 1.9); this.canMove = false; this.player.face(this.doorOf(h, -1)); audio.sfx('knock');
-    await this.wait(0.9); const f = this.cast[who]!; f.root.visible = true; this.player.pos.copy(this.doorOf(h, 1.6)); this.player.pos.y = this.ground(this.player.pos.x, this.player.pos.z);
+    await this.wait(0.9); const f = this.cast[who]!; f.root.visible = true; this.player.pos.copy(this.doorOf(h, 2)); this.player.pos.y = this.ground(this.player.pos.x, this.player.pos.z);
     await this.talk(lines.map(([a, t]) => [a === 'j' ? 'joseph' : who, t])); f.root.visible = false; h.lit(false); audio.sfx('thud'); this.canMove = true;
   }
   private carry(o: THREE.Object3D, job: Job) { this.job = job; this.carried = o; o.position.set(0, 0.74, 0.46); o.rotation.set(0, 0, 0); this.player.body.add(o); this.player.pose = 'carry'; audio.sfx('pick'); }
@@ -105,7 +105,7 @@ export class Inn extends Level {
     j.pos.copy(this.doorOf(this.inn, 2)); j.pos.y = this.ground(j.pos.x, j.pos.z); j.face(k.pos);
     await this.talk([['innkeeper', 'Before you ask: full. Beds, floor and roof. I have a man asleep on the stairs.'], ['joseph', 'Any corner would do. My wife is having a baby. Tonight.'], ['innkeeper', 'Tonight? …Wait. I do have a stable. It’s for animals, but it’s dry, and it’s warm.'], ['joseph', 'We’ll take it, and thank you.'], ['innkeeper', 'Then give me a little while. No child should be born on a dirty floor.']]);
     // Now play as the innkeeper.
-    await this.outside(ui.fade(true)); j.speed = 0; const w = this.in(1.7, 4.6), m = this.in(3, 4.2); j.snap(w.x, w.y, w.z, ST.r + 2.6); this.cast.mary!.snap(m.x, m.y, m.z, ST.r + 3); const dk = this.in(4.9, 3.6); this.donkey.snap(dk.x, dk.y, dk.z, ST.r + 3.3); const kp = this.in(-1, 5); this.followPlayer(k); k.snap(kp.x, kp.y, kp.z, ST.r + Math.PI); this.snapCamera(); await this.outside(ui.fade(false));
+    await this.outside(ui.fade(true)); this.unsolid(...this.waiting); j.speed = 0; const w = this.in(1.7, 4.6), m = this.in(3, 4.2); j.snap(w.x, w.y, w.z, ST.r + 2.6); this.cast.mary!.snap(m.x, m.y, m.z, ST.r + 3); const dk = this.in(4.9, 3.6); this.donkey.snap(dk.x, dk.y, dk.z, ST.r + 3.3); const kp = this.in(-1, 5); this.followPlayer(k); k.snap(kp.x, kp.y, kp.z, ST.r + Math.PI); this.snapCamera(); await this.outside(ui.fade(false));
     this.canMove = true; this.moveSpeed = 4.6; this.working = true; ui.bark('', 'You are the innkeeper now. Find what the stable needs and bring it back.', 6000);
     const work = this.deliver();
     void this.fetch('straw', 'Gather straw', this.v(-6.2, 5.4), () => { const s = straw(0.42, 90, 6); s.scale.y = 2; return s; }, 2);

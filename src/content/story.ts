@@ -54,10 +54,10 @@ export const CHAPTERS: Chapter[] = [
   {
     id: 'star', title: 'Follow the Star', who: 'The wise men', song: 'kings',
     blurb: 'Read the night sky, then race your camels across the dunes.',
-    goal: 'Carry three gifts to the newborn King',
+    goal: 'Carry three gifts to the young King',
     scrolls: [
       { ref: 'Matthew 2:2', text: 'Where is he that is born King of the Jews? for we have seen his star in the east, and are come to worship him.', note: 'They asked this in Jerusalem, and it troubled King Herod.' },
-      { ref: 'Matthew 2:10', text: 'When they saw the star, they rejoiced with exceeding great joy.', note: 'Magi were scholars who studied the stars.' },
+      { ref: 'Matthew 2:10', text: 'When they saw the star, they rejoiced with exceeding great joy.', note: 'The wise men were scholars who studied the stars. Their journey probably took months, so Jesus was likely a toddler by the time they arrived.' },
       { ref: 'Did you know?', text: 'The Bible never says there were three wise men.', note: 'It lists three gifts, so people pictured three visitors. The names Melchior, Caspar and Balthazar came later, from tradition.' },
     ],
     quiz: [

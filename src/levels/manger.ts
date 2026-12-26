@@ -66,7 +66,7 @@ export class Manger extends Level {
     if (inp.action()) this.pend = this.candles[this.sel];
   }
   async run() {
-    this.look(new THREE.Vector3(5.5, 5.4, 16), new THREE.Vector3(0, 3, -1), 44, 1); this.snapCamera(); ui.brief('Silent Night', 'Everyone has found their way here'); await this.wait(4.4);
+    this.look(new THREE.Vector3(5.5, 5.4, 16), new THREE.Vector3(0, 3, -1), 44, 1); this.snapCamera(); ui.brief('Silent Night', 'The wise men came later, but tonight there’s a place for everyone'); await this.wait(4.4);
     const portrait = innerWidth < innerHeight, home = () => this.look(new THREE.Vector3(0, 3.1, portrait ? 17 : 11.2), new THREE.Vector3(0, 1.35, 0.6), portrait ? 54 : 40, 1.8); home(); ui.film(false); await this.wait(1.8); this.lighting = true;
     ui.bark('', document.body.classList.contains('touch') ? 'Tap each person to light a candle for them.' : 'Click each person to light a candle, or use the arrow keys and Space.', 6500);
     for (let n = 0; n < this.candles.length; n++) {

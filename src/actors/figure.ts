@@ -5,7 +5,7 @@ import { MAT, glow, paint } from '../world/materials';
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/math';
 
 type Cover = 'veil' | 'keffiyeh' | 'turban' | 'crown' | 'cap' | 'hair';
-export type Pose = 'idle' | 'pray' | 'hold' | 'carry' | 'staff' | 'raise' | 'open' | 'cradle';
+export type Pose = 'idle' | 'pray' | 'hold' | 'carry' | 'staff' | 'raise' | 'open' | 'cradle' | 'lamb';
 export interface Look {
   robe: number; tunic: number; trim: number; mantle?: number; sash: number;
   cover: Cover; coverColor?: number; band?: number;
@@ -27,6 +27,7 @@ export const LOOKS = {
   woman: { robe: 0xb06a4e, tunic: 0xe9d9b6, trim: 0xd9a75a, sash: 0x6f7c52, cover: 'veil', coverColor: 0xe2c39a, skin: 0xc58a62, hair: 0x3a2318, soft: true, height: 0.95 },
   elder: { robe: 0x56657a, tunic: 0xd9ccb0, trim: 0xb08a50, sash: 0x8a5a3c, cover: 'keffiyeh', coverColor: 0xe9e0cc, band: 0x4a4238, skin: 0xbd8761, hair: 0xd9d2c8, beard: 'long', height: 1.0 },
   angel: { robe: 0xfff1d0, tunic: 0xffffff, trim: 0xf3c667, sash: 0xf3c667, cover: 'hair', skin: 0xe2ae88, hair: 0xb98545, soft: true, height: 1.12, wings: true },
+  child: { robe: 0xe9dcc0, tunic: 0xf6ecd8, trim: 0x6f93c4, sash: 0x6f93c4, cover: 'hair', skin: 0xd9a07a, hair: 0x3a2318, height: 0.5 },
 } satisfies Record<string, Look>;
 export type LookName = keyof typeof LOOKS;
 
@@ -141,7 +142,7 @@ const EYE = new THREE.SphereGeometry(1, 14, 10), GLINT = new THREE.MeshBasicMate
 /** Shapes the arms: shoulder rotation x (forward) and z (inward) for left and right. */
 const POSES: Record<Pose, [number, number, number, number]> = {
   idle: [0.05, 0, 0.05, 0], pray: [-1.2, 0.62, -1.2, 0.62], hold: [-1.15, 0.35, -1.15, 0.35], carry: [-1.35, 0.1, -1.35, 0.1],
-  staff: [0.05, 0, -0.95, -0.12], raise: [-2.5, -0.35, -2.5, -0.35], open: [-0.75, -0.65, -0.75, -0.65], cradle: [-1.0, 0.7, -1.15, 0.6],
+  staff: [0.05, 0, -0.95, -0.12], raise: [-2.5, -0.35, -2.5, -0.35], open: [-0.75, -0.65, -0.75, -0.65], cradle: [-1.0, 0.7, -1.15, 0.6], lamb: [-1.3, 0.72, -0.95, -0.12],
 };
 
 export class Figure {
@@ -150,7 +151,7 @@ export class Figure {
   head = new THREE.Group();
   hand = new THREE.Group();
   pose: Pose = 'idle';
-  heading = 0; speed = 0; kneel = 0; talking = false;
+  heading = 0; speed = 0; kneel = 0; talking = false; asleep = false;
   lookAt: THREE.Vector3 | null = null;
   private arms: THREE.Group[] = []; private wings: THREE.Group[] = []; private eyes = new THREE.Group();
   private a = [0, 0, 0, 0]; private phase = Math.random() * 6; private blink = 1 + Math.random() * 3; private t = Math.random() * 10;
@@ -238,7 +239,7 @@ export class Figure {
     this.hy = damp(this.hy, hy, 5, dt); this.hx = damp(this.hx, hx, 5, dt);
     this.head.rotation.set(this.hx + (this.talking ? Math.sin(t * 7) * 0.035 : 0), this.hy, this.talking ? Math.sin(t * 3.1) * 0.04 : 0);
     this.blink -= dt;
-    this.eyes.scale.y = this.blink < 0.1 ? 0.12 : 1; this.eyes.position.y = this.blink < 0.1 ? 0.187 : 0;
+    const shut = this.asleep || this.blink < 0.1; this.eyes.scale.y = shut ? 0.12 : 1; this.eyes.position.y = shut ? 0.187 : 0;
     if (this.blink < 0) this.blink = 1.8 + Math.random() * 3.4;
     this.wings.forEach((w, i) => { const q = i ? 1 : -1; w.rotation.y = q * (0.28 + Math.sin(t * 1.9) * 0.16); w.rotation.z = q * Math.sin(t * 1.9) * 0.05; });
   }
